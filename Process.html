@@ -1,0 +1,239 @@
+
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suspensions Decision Tree</title>
+    <style>
+        /* General page styling */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+
+        /* Container for the decision tree */
+        .container {
+            background: #ffffff;
+            padding: 2.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: #2c3e50;
+            border-bottom: 2px solid #eaecef;
+            padding-bottom: 10px;
+        }
+
+        /* Node text styling */
+        #node-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Options/Buttons wrapper */
+        #options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* Button styling */
+        .btn {
+            background: #0366d6;
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.2s ease;
+            width: 80%;
+            max-width: 400px;
+        }
+
+        .btn:hover {
+            background: #005cc5;
+        }
+
+        /* Reset button styling */
+        #reset-btn {
+            background: #6a737d;
+            margin-top: 2rem;
+            display: none;
+        }
+
+        #reset-btn:hover {
+            background: #586069;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Suspensions Decision Tree</h1>
+        <div id="node-text">Loading...</div>
+        <div id="options-container"></div>
+        <button id="reset-btn" class="btn" onclick="startTree()">Start Over</button>
+    </div>
+
+    <script>
+        // Data structure mapping out the flowchart logic based on the provided document
+        const decisionTree = {
+            start: {
+                text: "Is this a regulatory body or NHS England suspension?",
+                options: [
+                    { label: "Regulatory body", next: "reg_body" },
+                    { label: "NHSE", next: "nhse" }
+                ]
+            },
+            reg_body: {
+                text: "Is it an interim orders suspension?",
+                options: [
+                    { label: "Yes", next: "reg_interim_yes" },
+                    { label: "No", next: "reg_interim_no" }
+                ]
+            },
+            reg_interim_yes: {
+                text: "Mandatory suspension under R12(1)(A)(a) for doctors, (b) for dentists or (c) for optometrists - there is no appeal period",
+                options: [] // Empty options array indicates the end of a path
+            },
+            reg_interim_no: {
+                text: "Is it an MPTS immediate order or substantive suspension?",
+                options: [
+                    { label: "Immediate order", next: "mpts_immediate" },
+                    { label: "Substantive", next: "mpts_substantive" }
+                ]
+            },
+            mpts_immediate: {
+                text: "Mandatory removal under R28(1)(b) for doctors, R35(1)(a) for dentists or R41(1)(b) for optometrists - there is no appeal period",
+                options: [] // Empty options array indicates the end of a path
+            },
+            mpts_substantive: {
+                text: "Is it a health case?",
+                options: [
+                    { label: "Yes", next: "health_yes" },
+                    { label: "No", next: "health_no" }
+                ]
+            },
+            health_yes: {
+                text: "Refer to PSG",
+                options: [] // Empty options array indicates the end of a path
+            },
+            health_no: {
+                text: "Mandatory removal under R14(1)(d) after the regulatory body appeal period ends or the regulatory appeal process concludes",
+                options: []// Empty options array indicates the end of a path
+            },
+            nhse: {
+                text: "Is it an immediate or ordinary suspension?",
+                options: [
+                    { label: "Immediate", next: "nhse_immediate" },
+                    { label: "Ordinary", next: "nhse_ordinary" }
+                ]
+            },
+            nhse_ordinary: {
+                text: "Offer oral hearing under R12(2)(c) and recommend suspension under R12(1)(a), (b)(i), (b)(ii), (c) or (d)",
+                options: []
+            },
+            nhse_immediate: {
+                text: "Did 2 Directors choose to suspend?",
+                options: [
+                    { label: "Yes", next: "directors_yes" },
+                    { label: "No", next: "directors_no" }
+                ]
+            },
+            directors_no: {
+            text: "Refer to PSG",
+            options: []// Empty options array indicates the end of a path
+            },
+            directors_yes: {
+            text: "Immediate suspension under R12(6) and R12(1)(a), (b)(i), (b)(ii), (c) or (d). Was the suspension completed?",
+                options: [
+                    { label: "Yes", next: "complete_yes" },
+                    { label: "No", next: "complete_no" }
+                ]
+            },
+            complete_no: {
+                text: "Refer to PSG",
+                options: []// Empty options array indicates the end of a path
+            },
+            complete_yes: {
+                text: "Hold review panel within 2 days and recommend upholding suspension under R12(6) and R12(1)(a), (b)(i), (b)(ii), (c) or (d). Was the suspension upheld?",
+                options: [
+                    { label: "Yes", next: "upheld_yes" },
+                    { label: "No", next: "upheld_no" }
+                 ]
+                 },
+            upheld_no: {
+                text: "Refer to PSG",
+                options: []// Empty options array indicates the end of a path
+            },
+            upheld_yes: {
+                text: "Offer oral hearing under R12(7)(c)(ii) and recommend confirming suspension under R12(9) or (10)",
+                options: []// Empty options array indicates the end of a path
+            }      
+            };
+
+        const nodeTextElement = document.getElementById('node-text');
+        const optionsContainer = document.getElementById('options-container');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // Function to render a specific node based on its key
+        function renderNode(nodeKey) {
+            const node = decisionTree[nodeKey];
+            nodeTextElement.innerHTML = node.text;
+            optionsContainer.innerHTML = ''; // Clear previous options
+
+            if (node.options.length > 0) {
+                // Render buttons for next steps
+                node.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.className = 'btn';
+                    button.innerText = option.label;
+                    button.onclick = () => renderNode(option.next);
+                    optionsContainer.appendChild(button);
+                });
+                resetBtn.style.display = 'block'; // Show reset button after the first click
+            } else {
+                // If it's an end node, only show the start over button
+                resetBtn.style.display = 'inline-block';
+            }
+            
+            // Hide reset button on the very first screen
+            if (nodeKey === 'start') {
+                resetBtn.style.display = 'none';
+            }
+        }
+
+        // Initialize the decision tree on page load
+        function startTree() {
+            renderNode('start');
+        }
+
+        // Boot up the first question
+        startTree();
+    </script>
+</body>
+</html>
